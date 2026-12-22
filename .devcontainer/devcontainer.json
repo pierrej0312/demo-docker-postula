@@ -18,6 +18,5 @@
       ]
     }
   },
-  "forwardPorts": [8000, 4200],
   "postCreateCommand": "cd api && uv sync"
 }

@@ -62,8 +62,8 @@ docker compose ps -a
 | Mailpit (les mails envoyés) | http://localhost:8025 |
 | n8n | http://localhost:5678 |
 | Ollama (API, sans interface) | http://localhost:11435 |
-| API et sa documentation (à venir) | http://localhost:8000/docs |
-| Front (à venir) | http://localhost:4200 |
+| API et sa documentation | http://localhost:8000/docs |
+| Front | http://localhost:4200 |
 
 Comptes de démo Keycloak : `camille.martin@postula.local` (candidat) et `admin@postula.local` (administrateur), mots de passe dans votre `.env`.
 
@@ -71,13 +71,14 @@ Comptes de démo Keycloak : `camille.martin@postula.local` (candidat) et `admin@
 
 ## Comprendre Docker avec ce projet
 
-Neuf étapes, dans l'ordre. Chacune renvoie vers le fichier concerné, montre l'extrait utile et propose une commande pour vérifier par vous-même.
+Dix étapes, dans l'ordre. Chacune renvoie vers le fichier concerné, montre l'extrait utile et propose une commande pour vérifier par vous-même.
 
 ```mermaid
 flowchart LR
     e1["1 Image<br/>et conteneur"] --> e2["2 Le fichier<br/>compose"] --> e3["3 Les variables<br/>et le .env"]
     e3 --> e4["4 Les volumes"] --> e5["5 Les réseaux<br/>et les ports"] --> e6["6 Healthcheck<br/>et ordre"]
     e6 --> e7["7 Les profils"] --> e8["8 Dev et prod"] --> e9["9 Le Dockerfile"]
+    e9 --> e10["10 Le dev container"]
 ```
 
 ### 1 · Image et conteneur
@@ -261,11 +262,9 @@ Les valeurs de prod viennent de `.env.prod`, qui vit sur le serveur ; [.env.prod
 
 > **Essayez :** `docker compose config` (fusion dev) puis `docker compose --env-file .env.prod.example -f compose.yaml -f compose.prod.yaml config` (fusion prod, avec les valeurs factices). Comparez le service keycloak dans les deux.
 
-### 9 · Le Dockerfile (arrive avec l'API)
+### 9 · Le Dockerfile de l'API
 
-Pour l'instant, toutes les images du projet sont **prêtes à l'emploi** : on les télécharge. L'API et le front, eux, sont notre code : il faudra **construire** leur image. C'est le rôle du **Dockerfile**, la recette de l'image.
-
-Celui de l'API ressemblera à ceci (`api/Dockerfile`) :
+PostgreSQL, Keycloak ou Ollama arrivent en images **prêtes à l'emploi** : on les télécharge. L'API, elle, c'est notre code : il faut **construire** son image. C'est le rôle du **Dockerfile**, la recette de l'image. Voici [api/Dockerfile](api/Dockerfile) :
 
 ```dockerfile
 # Partir d'une image Python officielle
@@ -289,6 +288,30 @@ Dans un Dockerfile, un commentaire occupe toute sa ligne : un `#` placé après 
 - **`RUN`** s'exécute **pendant la construction** de l'image ; **`CMD`** au **démarrage** du conteneur.
 - Chaque instruction crée une couche. Docker réutilise les couches qui n'ont pas changé : on copie les dépendances **avant** le code, pour ne pas tout réinstaller à chaque modification d'une ligne.
 - Dans le compose, `build:` remplace `image:` : `build: ./api` dit « construis l'image à partir du Dockerfile de ce dossier ».
+
+### 10 · Le dev container : coder dans la boîte
+
+Jusqu'ici, on mettait l'application dans la boîte. Avec un **dev container**, c'est le développeur qui y entre : la fenêtre de VS Code reste sur Windows, mais le terminal, Python, uv, Node, les extensions et les tests tournent dans un conteneur. Rien à installer sur le poste à part Docker Desktop, VS Code et l'extension Dev Containers.
+
+| Fichier | Rôle |
+|---|---|
+| [.devcontainer/devcontainer.json](.devcontainer/devcontainer.json) | Quels fichiers compose, quel service ouvrir (`dev`), quels services démarrer avec lui, quelles extensions, quelle commande après la création |
+| [.devcontainer/compose.devcontainer.yaml](.devcontainer/compose.devcontainer.yaml) | Le service `dev` : le dépôt monté dans `/workspace`, l'environnement Python gardé dans le conteneur, les réseaux du projet |
+| [.devcontainer/Dockerfile](.devcontainer/Dockerfile) | L'image de dev Python 3.12, plus uv copié depuis son image |
+
+**Ouvrir :** Ctrl+Maj+P, puis « Dev Containers: Reopen in Container ». Le premier lancement est long (image, Node, extensions, `uv sync`) ; les suivants sont rapides.
+
+| Où | Ce qu'on y fait |
+|---|---|
+| Terminal du dev container | `cd api && uv run pytest -q`, `uv run ruff check .`, `npm`, `ng`, Git |
+| Terminal Windows | Les commandes `docker compose ...` : il n'y a pas de Docker dans le dev container |
+
+Le dev container ne réserve aucun port : l'API (8000) et le front (4200) sont publiés par leurs services. Si vous lancez `ng serve` ou l'API dans le conteneur, arrêtez d'abord le service correspondant (`docker compose stop web`), sinon deux programmes se disputent le port.
+
+> [!IMPORTANT]
+> Une adresse dépend de l'endroit d'où l'on appelle. Depuis le dev container, Ollama est `http://ollama:11434` et la base `db:5432` (nom du service, port du conteneur). Depuis Windows, Ollama est `http://localhost:11435` (le port publié).
+
+> **Essayez :** dans le terminal du dev container, `python -c "import socket; print(socket.gethostbyname('db'))"` affiche l'IP de la base, et `curl http://ollama:11434/api/tags` liste les modèles.
 
 ---
 
@@ -319,9 +342,30 @@ Le compte existe avec un autre mot de passe, ou n'existe pas. Vérifiez que `db-
 </details>
 
 <details>
-<summary><b>« port is already allocated »</b></summary>
+<summary><b>« port is already allocated » ou « ports are not available »</b></summary>
 
-Un autre programme utilise déjà ce port sur votre PC. Changez la valeur dans `.env` (par exemple `KEYCLOAK_PORT=8081`) et relancez.
+Un autre programme utilise déjà ce port sur votre PC. Pour savoir lequel, dans PowerShell : `Get-Process -Id (Get-NetTCPConnection -LocalPort 4200).OwningProcess`. Si c'est `Code`, VS Code relaie ce port vers un dev container : onglet Ports de VS Code, clic droit, « Stop Forwarding Port ». Si c'est `node`, un `ng serve` tourne encore. Sinon, changez le port côté PC dans `.env` (par exemple `WEB_PORT=4201`).
+
+</details>
+
+<details>
+<summary><b>« Can't find stylesheet to import » ou « Cannot find module » dans le front</b></summary>
+
+Une dépendance npm a été ajoutée (`npm install`, `ng add`), mais le conteneur `web` utilise encore l'ancien `node_modules`, gardé dans le volume anonyme `/app/node_modules`. Reconstruire en recréant ce volume : `docker compose up -d --build --renew-anon-volumes web`.
+
+</details>
+
+<details>
+<summary><b>Une classe Tailwind n'a aucun effet</b></summary>
+
+Tailwind range ses classes dans une couche CSS (`@layer utilities`). Une règle hors couche l'emporte toujours sur une règle dans une couche : un style écrit dans un composant (par exemple `h1 { color: ... }`), ou les styles internes d'un composant Material, écrasent donc les classes Tailwind. Ouvrez http://localhost:4200/styles.css : si la classe y est, c'est un conflit de ce type. Retirez le style du composant ; pour l'apparence d'un composant Material, passez par le thème dans `src/styles.scss`. À l'inverse, la remise à zéro de Tailwind (Preflight) est elle aussi dans une couche : elle ne peut pas casser les composants Material.
+
+</details>
+
+<details>
+<summary><b>« Found orphan containers (postula-dev-1) »</b></summary>
+
+C'est le dev container : il est décrit dans `.devcontainer/`, pas dans `compose.yaml`, donc Compose le croit abandonné. Ne lancez surtout pas `--remove-orphans`. Pour faire taire l'avertissement : `COMPOSE_IGNORE_ORPHANS=true` dans `.env`.
 
 </details>
 
@@ -384,8 +428,10 @@ La méthode complète est dans [CONTRIBUTING.md](CONTRIBUTING.md).
 
 - [x] Boîte Docker : base, comptes par service, Ollama et son modèle, Keycloak et son realm, Mailpit, n8n
 - [x] Documentation et instructions de l'IA
-- [ ] API FastAPI, son Dockerfile et ses tests (US-01)
-- [ ] Front Angular Material
+- [x] API FastAPI : Dockerfile, service compose, route /sante en TDD
+- [x] Dev container
+- [ ] US-01 : le profil candidat (base de données, Alembic)
+- [x] Front Angular : Material, Tailwind, Dockerfile dev et prod, relais /api
 - [ ] Workflows n8n et envoi des candidatures
 - [ ] Prometheus et Grafana
-- [ ] Dev container et CI
+- [ ] CI

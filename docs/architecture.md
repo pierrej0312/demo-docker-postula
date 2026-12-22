@@ -7,12 +7,14 @@
 | db | pgvector/pgvector:pg17 | PostgreSQL + vecteurs | aucun | db:5432 | toujours |
 | db-setup | pgvector/pgvector:pg17 | Crée les comptes et les bases à chaque démarrage, puis s'arrête | aucun | - | toujours |
 | ollama | ollama/ollama | IA locale (API, sans interface) | 11435 | ollama:11434 | toujours |
-| ollama-model-init | ollama/ollama | Télécharge le modèle, puis s'arrête | aucun | - | toujours |
+| ollama-model-init | ollama/ollama | Télécharge le modèle de chat, puis s'arrête | aucun | - | toujours |
+| ollama-autocomplete-init | ollama/ollama | Télécharge le modèle d'autocomplétion, puis s'arrête | aucun | - | toujours |
 | keycloak | quay.io/keycloak/keycloak:26.4.7 | Connexion (SSO) | 8080 | keycloak:8080 | auth |
 | mailpit | axllent/mailpit:v1.27 | Faux serveur de mail (dev uniquement) | 8025 | mailpit:1025 (SMTP) | auth, auto |
 | n8n | n8nio/n8n | Automatisations | 5678 | n8n:5678 | auto |
-| api | construite depuis api/ (à venir) | API FastAPI | 8000 | api:8000 | toujours |
-| web | construite depuis web/ (à venir) | Front Angular | 4200 | - | toujours |
+| api | construite depuis api/Dockerfile | API FastAPI | 8000 | api:8000 | toujours |
+| dev | construite depuis .devcontainer/Dockerfile | Le dev container : VS Code, Python, uv, Node (lancé par VS Code, pas par docker compose up) | aucun (ports 8000 et 4200 redirigés par VS Code) | - | dev container |
+| web | construite depuis web/Dockerfile (étape dev : ng serve ; étape prod : nginx) | Front Angular, relaie /api vers api:8000 | 4200 (dev) | web:80 (prod) | toujours |
 
 ## Les réseaux
 - backend : db, db-setup, ollama, keycloak, mailpit, n8n, api.
@@ -29,7 +31,7 @@ Un compte et une base par service : postula (application), n8n, keycloak. Le com
 - n8n-data : les données locales de n8n.
 
 ## L'ordre de démarrage
-db (healthy) → db-setup (terminé) → n8n et keycloak. ollama (healthy) → ollama-model-init. mailpit (healthy) → keycloak en dev.
+db (healthy) → db-setup (terminé) → n8n, keycloak, api et dev. ollama (healthy) → ollama-model-init → ollama-autocomplete-init. mailpit (healthy) → keycloak en dev.
 
 ## L'architecture logicielle
 
@@ -76,3 +78,7 @@ Les features du front portent les mêmes noms que les domaines de l'API. Une fea
 - compose.yaml : le commun, sans rien de propre à un environnement.
 - compose.override.yaml : le poste de dev (ports sur 127.0.0.1, Mailpit, comptes de démo), chargé automatiquement.
 - compose.prod.yaml : staging et prod, avec `docker compose --env-file .env.prod -f compose.yaml -f compose.prod.yaml up -d`.
+
+## Le dev container
+Décrit dans .devcontainer/ (docs/decisions/0009-dev-container.md) : devcontainer.json (services à lancer, extensions, commande après création), compose.devcontainer.yaml (le service dev, le dépôt monté dans /workspace), Dockerfile (image de dev Python 3.12 + uv). Le service dev rejoint backend et frontend : il appelle db:5432 et ollama:11434 par leur nom.
+

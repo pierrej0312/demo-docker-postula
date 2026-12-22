@@ -52,3 +52,12 @@ services:
     volumes:
       - ./api:/app
       - /app/.venv
+
+  web:
+    build:
+      target: dev
+    ports:
+      - "127.0.0.1:${WEB_PORT:-4200}:4200"
+    volumes:
+      - ./web:/app
+      - /app/node_modules

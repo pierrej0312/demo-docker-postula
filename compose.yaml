@@ -129,6 +129,16 @@ services:
       - backend
       - frontend
 
+  web:
+    build:
+      context: ./web
+      target: prod
+    depends_on:
+      api:
+        condition: service_healthy
+    networks:
+      - frontend
+
 networks:
   frontend:
   backend:

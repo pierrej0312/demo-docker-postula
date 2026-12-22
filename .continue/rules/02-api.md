@@ -3,7 +3,7 @@ name: API
 globs: "api/**"
 ---
 # API (FastAPI)
-- Python 3.12, uv, pytest, Ruff. Tout passe par le conteneur : tests `docker compose run --rm api uv run pytest -q`, style `docker compose run --rm api uv run ruff check .`, dépendance `docker compose run --rm api uv add <paquet>` puis `docker compose build api`.
+- Python 3.12, uv, pytest, Ruff. Dans le dev container (cas normal) : `cd api && uv run pytest -q`, `uv run ruff check .`, `uv add <paquet>`. Depuis Windows : `docker compose run --rm api uv run pytest -q`, et après un ajout de dépendance `docker compose build api`.
 - Architecture verticale par domaine (docs/decisions/0007-architecture-de-l-api.md) : app/<domaine>/ contient router.py (HTTP seulement), schemas.py (Pydantic), service.py (règles métier, sans FastAPI ni SQL), repository.py (accès base), models.py (tables). Le commun va dans app/core/. app/main.py assemble les routeurs, sans logique.
 - Les dépendances vont dans un seul sens : router → service → repository → models. Un domaine n'importe pas les fichiers internes d'un autre domaine : il passe par son service.
 - L'extérieur (Ollama, n8n, Keycloak) est derrière un port : un Protocol Python dans ports.py du domaine qui en a besoin, implémenté dans app/adapters/. Le service ne connaît que le port ; les tests lui donnent une fausse implémentation.

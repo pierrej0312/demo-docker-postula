@@ -11,6 +11,7 @@ API FastAPI (api/), front Angular + Angular Material (web/), PostgreSQL 17 + pgv
 
 # Commandes
 - Tout lancer : `docker compose up -d` ; état : `docker compose ps -a` ; logs : `docker compose logs <service>`
+- Dans le dev container (.devcontainer/) : pas de commande docker ; on lance les outils directement (voir api/AGENTS.md).
 - Règles propres à l'API : api/AGENTS.md. Au front : web/AGENTS.md.
 
 # Règles communes
