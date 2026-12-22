@@ -8,7 +8,7 @@
 - Styles (docs/decisions/0010-front-angular.md) : Tailwind dans les templates pour la mise en page ; Angular Material pour les composants ; le SCSS seulement dans src/styles.scss, pour le thème Material. Dans les fichiers .scss des composants : ni Tailwind ni @apply, le moins de style possible. Ne jamais importer Tailwind dans un fichier .scss (il est chargé par src/tailwind.css, déclaré dans angular.json). Les classes Tailwind sont dans une couche CSS : un style de composant ou un style interne de Material les écrase ; ne pas « forcer » avec !important, retirer le style concurrent ou passer par le thème Material.
 - L'API s'appelle par des chemins relatifs /api/... (relayés vers l'API par proxy.conf.json en dev, par nginx en prod) : jamais d'adresse en dur.
 - Connexion par Keycloak uniquement (flux avec PKCE) : jamais de formulaire de mot de passe dans l'application.
-- Tests : `npm test` dans web/. Un composant d'affichage se teste avec des entrées fixes ; une page, avec un store simulé.
+- Tests unitaires : `npm test` dans web/ (Vitest, via ng test). Les tests E2E sont dans e2e/ à la racine, pas dans web/. Un composant d'affichage se teste avec des entrées fixes ; une page, avec un store simulé.
 
 # Bonnes pratiques Angular (générées par Angular CLI, en anglais)
 You are an expert in TypeScript, Angular, and scalable web application development. You write functional, maintainable, performant, and accessible code following Angular and TypeScript best practices.

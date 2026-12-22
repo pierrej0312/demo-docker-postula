@@ -9,10 +9,10 @@ Statuts : à faire, en cours, fait. Données des exemples : comptes et offres fi
 2. Profil et offres : US-01, T-02 seeds, US-02, US-09, US-10.
 3. Candidatures : US-03 brouillon, US-11 validation, T-03 workflow n8n, US-04 envoi, US-05 suivi, US-12 réponse.
 4. Données personnelles : US-06.
-5. À tout moment : T-04 CI, T-05 monitoring, T-06 client Angular généré.
+5. À tout moment : T-04 CI, T-05 monitoring, T-06 client Angular généré, T-07 sécurité.
 6. Options : US-07 RAG, US-13 app mobile.
 
-Déjà fait : la route /sante (socle de l'API, en TDD).
+Déjà fait : la route /sante (socle de l'API, en TDD) et US-01 (profil, dépôt en mémoire en attendant T-01).
 
 ---
 
@@ -30,14 +30,22 @@ En tant que candidat, je veux me connecter avec mon compte, afin d'accéder à m
 - C2 · Étant donné Camille qui se connecte, quand Keycloak la renvoie vers le front, alors elle arrive sur la page qu'elle avait demandée.
 - C3 · Étant donné une requête à une route protégée de l'API sans jeton, ou avec un jeton expiré, quand elle arrive, alors l'API répond 401.
 - C4 · Étant donné Camille connectée, quand elle clique sur Se déconnecter, alors sa session Keycloak est fermée et elle revient à l'accueil.
+- C5 · Étant donné un jeton non signé, ou signé avec une autre clé que celle du realm, quand il arrive à une route protégée, alors l'API répond 401.
+- C6 · Étant donné un jeton émis par un autre émetteur (autre realm ou autre serveur), quand il arrive, alors l'API répond 401.
+- C7 · Étant donné un jeton destiné à un autre client (audience différente), quand il arrive, alors l'API répond 401.
+- Les tests de C3, C5, C6 et C7 fabriquent leurs jetons avec une clé générée localement : ils n'appellent pas Keycloak.
 
 ## Profil et offres
 
-### US-01 · Créer mon profil (à faire)
+### US-01 · Créer mon profil (fait)
 En tant que candidat, je veux renseigner mon métier visé et mes compétences, afin de recevoir des offres qui me correspondent.
 - C1 · Étant donné un candidat connecté sans profil, quand il enregistre « Développeur Python » et trois compétences, alors son profil est créé et réaffiché tel quel.
 - C2 · Étant donné un profil sans métier visé, quand le candidat l'enregistre, alors l'API répond 422 et rien n'est enregistré.
 - C3 · Étant donné deux candidats, quand l'un demande le profil de l'autre, alors l'API répond 404.
+- C4 · Étant donné un profil envoyé avec un champ que le client n'a pas le droit d'imposer (par exemple candidat_id), quand il est enregistré, alors l'API répond 422 et aucun profil n'est modifié. L'identité vient uniquement du jeton.
+- C5 · Étant donné les compétences « Python », « python » et « SQL » (avec des espaces autour), quand le profil est enregistré, alors les espaces sont retirés et les doublons supprimés sans tenir compte de la casse, en gardant la première écriture et l'ordre : « Python », « SQL ».
+- C6 · Étant donné un métier visé de plus de 100 caractères, plus de 20 compétences ou une compétence de plus de 50 caractères, quand le profil est enregistré, alors l'API répond 422. Le profil sera injecté dans le prompt de l'IA (US-03) : une entrée bornée limite le coût en tokens et la place pour une injection de prompt.
+- C7 · Étant donné un candidat qui a déjà un profil, quand il en enregistre un nouveau, alors l'ancien est remplacé : un candidat a un seul profil.
 
 ### T-02 · Seeds de démonstration (à faire)
 Des données fictives chargées au démarrage, pour développer et faire la démo sans saisie.
@@ -115,6 +123,15 @@ En tant que candidat, je veux récupérer ou effacer toutes mes données, afin d
 
 ### T-06 · Client Angular généré depuis l'OpenAPI (à faire)
 - C1 · Étant donné une route ajoutée à l'API, quand on régénère le client, alors le front dispose de la méthode correspondante, typée, sans code écrit à la main.
+
+### T-07 · Sécurité automatisée (à faire)
+Des outils gratuits, lancés en conteneur et dans la CI, trouvent ce que les tests écrits ne couvrent pas. Les règles de sécurité propres à Postula restent des critères des stories (US-01 C3 et C4, US-08 C3 et C5 à C7, US-10 C2, US-11 C3, US-06).
+- C1 · Étant donné le code de l'API, quand Ruff tourne avec les règles S (flake8-bandit), alors il ne signale rien. Seule exception : S101 (assert) dans tests/.
+- C2 · Étant donné les dépendances, quand uv audit (API) et npm audit (front) tournent, alors aucune vulnérabilité connue n'est laissée sans traitement ; une exception acceptée est justifiée dans une décision.
+- C3 · Étant donné tout l'historique du dépôt, quand gitleaks tourne, alors il ne trouve aucun secret.
+- C4 · Le conteneur api ne tourne pas en root (ligne USER dans son Dockerfile). Étant donné les images api et web construites, quand Trivy les analyse, alors aucune vulnérabilité critique n'est trouvée, sinon la CI est rouge.
+- C5 · Après US-08 : étant donné l'API lancée avec un jeton de test, quand le scan d'API de ZAP et Schemathesis tournent à partir de l'OpenAPI, alors aucune alerte haute n'est laissée sans traitement et aucune réponse 500 n'apparaît.
+- Calendrier : C1 à C3 tout de suite ; C4 avec US-08 (USER) et T-04 (Trivy dans la CI) ; C5 après US-08.
 
 ## Options
 

@@ -1,4 +1,7 @@
 {
     "chat.tools.terminal.ignoreDefaultAutoApproveRules": false,
-    "python.terminal.useEnvFile": true
+    "python.terminal.useEnvFile": true,
+    "python.analysis.extraPaths": [
+        "./api"
+    ]
 }

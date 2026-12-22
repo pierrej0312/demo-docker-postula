@@ -16,7 +16,8 @@ API FastAPI (api/), front Angular + Angular Material (web/), PostgreSQL 17 + pgv
 
 # Règles communes
 - Une story à la fois, prise dans docs/backlog.md, avec ses critères Étant donné / Quand / Alors.
-- Le test d'abord : le test est écrit et commité avant le code.
+- Le test d'abord : le test est écrit et commité avant le code. Trois niveaux (unitaire, intégration, E2E) : voir docs/decisions/0011-trois-niveaux-de-tests.md.
+- Les tests portent sur des règles métier et des garde-fous (statuts, doublons, droits d'accès, champs imposés par le client, tailles), jamais sur le simple CRUD ni sur le fonctionnement de FastAPI ou d'HttpClient.
 - Données personnelles : jamais de vraies données, uniquement des seeds fictifs.
 
 # Interdits
