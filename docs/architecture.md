@@ -13,13 +13,15 @@
 | mailpit | axllent/mailpit:v1.27 | Faux serveur de mail (dev uniquement) | 8025 | mailpit:1025 (SMTP) | auth, auto |
 | n8n | n8nio/n8n | Automatisations | 5678 | n8n:5678 | auto |
 | api | construite depuis api/Dockerfile | API FastAPI | 8000 | api:8000 | toujours |
+| prometheus | prom/prometheus:v3 | Collecte les métriques de l'API (api:8000/metrics) | 9090 | prometheus:9090 | monitoring |
+| grafana | grafana/grafana | Tableaux de bord, provisionnés depuis monitoring/grafana | 3000 | grafana:3000 | monitoring |
 | dev | construite depuis .devcontainer/Dockerfile | Le dev container : VS Code, Python, uv, Node (lancé par VS Code, pas par docker compose up) | aucun (ports 8000 et 4200 redirigés par VS Code) | - | dev container |
 | web | construite depuis web/Dockerfile (étape dev : ng serve ; étape prod : nginx) | Front Angular, relaie /api vers api:8000 | 4200 (dev) | web:80 (prod) | toujours |
 
 ## Les réseaux
 - backend : db, db-setup, ollama, keycloak, mailpit, n8n, api.
 - frontend : web, api.
-- monitoring : prometheus, grafana, api (à venir).
+- monitoring : prometheus, grafana, api. Prometheus et Grafana ne voient ni la base ni Keycloak.
 Le front n'est jamais sur le réseau backend : il ne peut pas joindre la base.
 
 ## Les comptes PostgreSQL
@@ -29,9 +31,11 @@ Un compte et une base par service : postula (application), n8n, keycloak. Le com
 - db-data : les bases PostgreSQL.
 - ollama-data : les modèles téléchargés.
 - n8n-data : les données locales de n8n.
+- prometheus-data : l'historique des métriques (7 jours).
+- grafana-data : la base interne de Grafana (le tableau de bord, lui, vient du dépôt).
 
 ## L'ordre de démarrage
-db (healthy) → db-setup (terminé) → n8n, keycloak, api et dev. ollama (healthy) → ollama-model-init → ollama-autocomplete-init. mailpit (healthy) → keycloak en dev.
+db (healthy) → db-setup (terminé) → n8n, keycloak, api et dev. ollama (healthy) → ollama-model-init → ollama-autocomplete-init. mailpit (healthy) → keycloak en dev. prometheus (healthy) → grafana.
 
 ## L'architecture logicielle
 

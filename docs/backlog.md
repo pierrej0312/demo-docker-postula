@@ -117,9 +117,11 @@ En tant que candidat, je veux récupérer ou effacer toutes mes données, afin d
 ### T-04 · CI GitHub Actions (à faire)
 - C1 · Étant donné un push, quand la CI tourne, alors les tests de l'API (pytest), le style (Ruff) et les tests du front (npm test) passent ou le check est rouge.
 
-### T-05 · Monitoring (à faire)
+### T-05 · Monitoring (fait · C4 côté nginx à vérifier au premier lancement de production)
 - C1 · Étant donné l'API lancée, quand Prometheus la consulte, alors ses métriques (requêtes, durées, erreurs) sont collectées.
 - C2 · Étant donné Grafana démarré, quand on l'ouvre, alors un tableau de bord de l'API est déjà là, sans configuration manuelle.
+- C3 · Les métriques ne contiennent aucune donnée personnelle (identifiant, métier, compétences), et une adresse inconnue ne crée pas de nouvelle série : un visiteur ne peut pas faire grossir Prometheus en appelant des adresses au hasard.
+- C4 · En production, /api/metrics n'est pas joignable depuis l'extérieur (nginx répond 404) : seul Prometheus lit les métriques, par le réseau monitoring. La route /metrics n'apparaît pas dans l'OpenAPI.
 
 ### T-06 · Client Angular généré depuis l'OpenAPI (à faire)
 - C1 · Étant donné une route ajoutée à l'API, quand on régénère le client, alors le front dispose de la méthode correspondante, typée, sans code écrit à la main.

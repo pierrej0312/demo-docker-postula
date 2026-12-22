@@ -64,6 +64,8 @@ docker compose ps -a
 | Ollama (API, sans interface) | http://localhost:11435 |
 | API et sa documentation | http://localhost:8000/docs |
 | Front | http://localhost:4200 |
+| Prometheus (cibles : menu Status) | http://localhost:9090 |
+| Grafana (dossier Postula, compte dans votre `.env`) | http://localhost:3000 |
 
 Comptes de démo Keycloak : `camille.martin@postula.local` (candidat) et `admin@postula.local` (administrateur), mots de passe dans votre `.env`.
 
@@ -155,7 +157,7 @@ Compose relie les conteneurs par des **réseaux**. Sur un même réseau, un cont
 
 Dans un conteneur, `localhost` désigne **le conteneur lui-même**, pas votre PC. C'est l'erreur la plus fréquente.
 
-Le projet déclare trois réseaux : `backend` (base, Keycloak, n8n, Ollama, Mailpit, API), `frontend` (front et API) et `monitoring`. Le front ne sera jamais sur `backend` : il ne pourra pas joindre la base, même par erreur.
+Le projet déclare trois réseaux : `backend` (base, Keycloak, n8n, Ollama, Mailpit, API), `frontend` (front et API) et `monitoring` (Prometheus, Grafana et API). Le front ne sera jamais sur `backend` : il ne pourra pas joindre la base, même par erreur.
 
 **Les ports** ouvrent un conteneur vers votre PC. Ils sont dans [compose.override.yaml](compose.override.yaml) :
 
@@ -321,6 +323,8 @@ Le dev container ne réserve aucun port : l'API (8000) et le front (4200) sont p
 |---|---|
 | [db/setup/01-bases.sql](db/setup/01-bases.sql) | Crée les comptes et les bases (`postula`, `n8n`, `keycloak`), active pgvector. Les lignes qui commencent par `\` (`\getenv`, `\gexec`, `\connect`) sont des commandes de `psql`, pas du SQL : votre éditeur peut les souligner, le conteneur les comprend. |
 | [keycloak/realms/dev/postula-realm.json](keycloak/realms/dev/postula-realm.json) | Le realm importé au démarrage : client `postula-web` avec PKCE, rôles, comptes de démo. Les `${...}` sont remplacés par les variables passées à Keycloak. Import uniquement si le realm n'existe pas encore. |
+| [monitoring/prometheus/prometheus.yml](monitoring/prometheus/prometheus.yml) | Dit à Prometheus quoi lire : `api:8000/metrics`, toutes les 15 secondes. L'API est jointe par son nom de service, sur le réseau `monitoring`. |
+| [monitoring/grafana/](monitoring/grafana/) | Le provisionnement de Grafana : la source de données Prometheus et le tableau de bord « Postula · API », chargés au démarrage, sans clic. Pour changer le tableau de bord, on modifie le JSON du dépôt, pas l'interface. |
 | [.gitattributes](.gitattributes), [.editorconfig](.editorconfig) | Forcent les fins de ligne Linux (LF) : un script en fins de ligne Windows peut planter dans un conteneur. |
 
 ## Dépannage
@@ -430,8 +434,8 @@ La méthode complète est dans [CONTRIBUTING.md](CONTRIBUTING.md).
 - [x] Documentation et instructions de l'IA
 - [x] API FastAPI : Dockerfile, service compose, route /sante en TDD
 - [x] Dev container
-- [ ] US-01 : le profil candidat (base de données, Alembic)
+- [x] US-01 : le profil candidat, en TDD (dépôt en mémoire ; la base arrive avec T-01)
 - [x] Front Angular : Material, Tailwind, Dockerfile dev et prod, relais /api
 - [ ] Workflows n8n et envoi des candidatures
-- [ ] Prometheus et Grafana
+- [x] Prometheus et Grafana : métriques de l'API et tableau de bord provisionné
 - [ ] CI
