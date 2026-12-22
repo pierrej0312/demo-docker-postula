@@ -36,7 +36,7 @@ def test_c3_un_candidat_ne_lit_pas_le_profil_d_un_autre(depot):
         service.lire_profil(depot, "alex")
 
 
-def test_enregistrer_deux_fois_met_a_jour_sans_doublon(depot):
+def test_c7_un_seul_profil_par_candidat(depot):
     premier = ProfilEntree(metier_vise="Développeur Python", competences=[])
     second = ProfilEntree(metier_vise="Data analyst", competences=["SQL"])
     service.enregistrer_profil(depot, "camille", premier)

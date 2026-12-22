@@ -65,3 +65,25 @@ def test_sans_connexion_401(client):
     reponse = client.get("/profils/moi")
 
     assert reponse.status_code == 401
+
+
+def test_c4_impossible_d_ecrire_dans_le_profil_d_un_autre(client, depot):
+    connecte("alex")
+    client.put(
+        "/profils/moi",
+        json={"metier_vise": "Data analyst", "competences": ["SQL"]},
+    )
+
+    connecte("camille")
+    reponse = client.put(
+        "/profils/moi",
+        json={
+            "candidat_id": "alex",
+            "metier_vise": "Pirate",
+            "competences": [],
+        },
+    )
+
+    assert reponse.status_code == 422
+    assert depot.profils["alex"].metier_vise == "Data analyst"
+    assert "camille" not in depot.profils
