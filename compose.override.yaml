@@ -1,0 +1,54 @@
+services:
+  mailpit:
+    image: axllent/mailpit:v1.27
+    profiles: [auth, auto]
+    ports:
+      - "127.0.0.1:${MAILPIT_UI_PORT:?copiez .env.example en .env}:8025"
+    healthcheck:
+      test: ["CMD", "/mailpit", "readyz"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks:
+      - backend
+
+  ollama:
+    ports:
+      - "127.0.0.1:${OLLAMA_PORT:?copiez .env.example en .env}:11434"
+
+  n8n:
+    ports:
+      - "127.0.0.1:${N8N_PORT:?copiez .env.example en .env}:5678"
+    environment:
+      N8N_EDITOR_BASE_URL: http://localhost:${N8N_PORT:?copiez .env.example en .env}
+      N8N_WEBHOOK_URL: http://localhost:${N8N_PORT:?copiez .env.example en .env}
+
+  keycloak:
+    command: ["start-dev", "--import-realm"]
+    environment:
+      KC_HTTP_ENABLED: "true"
+      KC_HOSTNAME_STRICT: "false"
+      POSTULA_WEB_URL: http://localhost:${WEB_PORT:?copiez .env.example en .env}
+      POSTULA_API_URL: http://localhost:${API_PORT:?copiez .env.example en .env}
+      SMTP_HOST: mailpit
+      SMTP_PORT: "1025"
+      SMTP_FROM: no-reply@postula.local
+      SEED_CANDIDAT_PASSWORD: ${SEED_CANDIDAT_PASSWORD:?copiez .env.example en .env}
+      SEED_ADMIN_PASSWORD: ${SEED_ADMIN_PASSWORD:?copiez .env.example en .env}
+    ports:
+      - "127.0.0.1:${KEYCLOAK_PORT:?copiez .env.example en .env}:8080"
+    volumes:
+      - ./keycloak/realms/dev:/opt/keycloak/data/import:ro
+    depends_on:
+      mailpit:
+        condition: service_healthy
+
+  api:
+    command: ["uv", "run", "uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--reload"]
+    environment:
+      WATCHFILES_FORCE_POLLING: "true"
+    ports:
+      - "127.0.0.1:${API_PORT:?copiez .env.example en .env}:8000"
+    volumes:
+      - ./api:/app
+      - /app/.venv

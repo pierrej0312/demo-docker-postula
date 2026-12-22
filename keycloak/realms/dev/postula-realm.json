@@ -1,0 +1,61 @@
+{
+  "realm": "postula",
+  "enabled": true,
+  "sslRequired": "external",
+  "registrationAllowed": true,
+  "registrationEmailAsUsername": true,
+  "loginWithEmailAllowed": true,
+  "resetPasswordAllowed": true,
+  "verifyEmail": true,
+  "smtpServer": {
+    "host": "mailpit",
+    "port": "1025",
+    "from": "no-reply@postula.local",
+    "fromDisplayName": "Postula",
+    "ssl": "false",
+    "starttls": "false",
+    "auth": ""
+  },
+  "roles": {
+    "realm": [
+      { "name": "candidat" },
+      { "name": "admin-postula" }
+    ]
+  },
+  "clients": [
+    {
+      "clientId": "postula-web",
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "redirectUris": ["${POSTULA_WEB_URL}/*", "${POSTULA_API_URL}/docs/oauth2-redirect"],
+      "webOrigins": ["${POSTULA_WEB_URL}", "${POSTULA_API_URL}"],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "${POSTULA_WEB_URL}/*"
+      }
+    }
+  ],
+  "users": [
+    {
+      "username": "camille.martin@postula.local",
+      "email": "camille.martin@postula.local",
+      "firstName": "Camille",
+      "lastName": "Martin",
+      "enabled": true,
+      "emailVerified": true,
+      "credentials": [{ "type": "password", "value": "${SEED_CANDIDAT_PASSWORD}", "temporary": false }],
+      "realmRoles": ["candidat"]
+    },
+    {
+      "username": "admin@postula.local",
+      "email": "admin@postula.local",
+      "firstName": "Alex",
+      "lastName": "Admin",
+      "enabled": true,
+      "emailVerified": true,
+      "credentials": [{ "type": "password", "value": "${SEED_ADMIN_PASSWORD}", "temporary": false }],
+      "realmRoles": ["admin-postula"]
+    }
+  ]
+}

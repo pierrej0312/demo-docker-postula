@@ -1,0 +1,4 @@
+{
+    "chat.tools.terminal.ignoreDefaultAutoApproveRules": false,
+    "python.terminal.useEnvFile": true
+}

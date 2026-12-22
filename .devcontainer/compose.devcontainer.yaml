@@ -1,0 +1,17 @@
+services:
+  dev:
+    build:
+      context: .devcontainer
+    command: sleep infinity
+    volumes:
+      - .:/workspace
+    environment:
+      UV_PROJECT_ENVIRONMENT: /home/vscode/.venv-api
+      DATABASE_URL: postgresql+psycopg://${APP_DB_USER}:${APP_DB_PASSWORD}@db:5432/${APP_DB_NAME}
+      OLLAMA_URL: http://ollama:11434
+    depends_on:
+      db-setup:
+        condition: service_completed_successfully
+    networks:
+      - backend
+      - frontend

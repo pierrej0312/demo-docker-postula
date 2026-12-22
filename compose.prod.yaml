@@ -1,0 +1,30 @@
+services:
+  db:
+    restart: unless-stopped
+
+  ollama:
+    restart: unless-stopped
+
+  n8n:
+    restart: unless-stopped
+    environment:
+      N8N_EDITOR_BASE_URL: ${N8N_URL:?définissez N8N_URL}
+      N8N_WEBHOOK_URL: ${N8N_URL:?définissez N8N_URL}
+
+  keycloak:
+    command: ["start", "--import-realm"]
+    restart: unless-stopped
+    environment:
+      KC_HOSTNAME: ${KEYCLOAK_URL:?définissez KEYCLOAK_URL}
+      KC_PROXY_HEADERS: xforwarded
+      KC_HTTP_ENABLED: "true"
+      POSTULA_WEB_URL: ${WEB_URL:?définissez WEB_URL}
+      POSTULA_API_URL: ${API_URL:?définissez API_URL}
+      SMTP_HOST: ${SMTP_HOST:?définissez SMTP_HOST}
+      SMTP_PORT: ${SMTP_PORT:?définissez SMTP_PORT}
+      SMTP_FROM: ${SMTP_FROM:?définissez SMTP_FROM}
+    volumes:
+      - ./keycloak/realms/prod:/opt/keycloak/data/import:ro
+
+  api:
+    restart: unless-stopped
