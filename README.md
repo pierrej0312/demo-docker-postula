@@ -360,6 +360,13 @@ Une dépendance npm a été ajoutée (`npm install`, `ng add`), mais le conteneu
 </details>
 
 <details>
+<summary><b>Un composant Material s'affiche sans aucun style</b></summary>
+
+Le module du composant n'est pas importé. Pour `<button mat-flat-button>`, il faut `MatButtonModule` dans les `imports` du composant qui l'utilise. Sans import, Angular ne signale rien : `mat-flat-button` n'est plus qu'un attribut ignoré, et la remise à zéro de Tailwind retire même le style par défaut du navigateur.
+
+</details>
+
+<details>
 <summary><b>Une classe Tailwind n'a aucun effet</b></summary>
 
 Tailwind range ses classes dans une couche CSS (`@layer utilities`). Une règle hors couche l'emporte toujours sur une règle dans une couche : un style écrit dans un composant (par exemple `h1 { color: ... }`), ou les styles internes d'un composant Material, écrasent donc les classes Tailwind. Ouvrez http://localhost:4200/styles.css : si la classe y est, c'est un conflit de ce type. Retirez le style du composant ; pour l'apparence d'un composant Material, passez par le thème dans `src/styles.scss`. À l'inverse, la remise à zéro de Tailwind (Preflight) est elle aussi dans une couche : elle ne peut pas casser les composants Material.
