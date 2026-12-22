@@ -4,6 +4,7 @@ version = "0.1.0"
 requires-python = ">=3.12"
 dependencies = [
     "fastapi[standard]>=0.168.4",
+    "prometheus-fastapi-instrumentator>=8.1.1",
 ]
 
 [dependency-groups]
@@ -20,3 +21,6 @@ addopts = "--import-mode=importlib"
 
 [tool.ruff]
 line-length = 100
+
+[tool.ruff.lint]
+ignore = ["EXE002"]
